@@ -77,7 +77,6 @@ pub struct HeroTuneApp {
     // Tray & lifecycle
     start_minimized: bool,
     minimized_applied: bool,
-    allow_close: bool,
     last_tooltip_update: Instant,
 }
 
@@ -146,7 +145,6 @@ impl HeroTuneApp {
             slot_source_profile,
             start_minimized,
             minimized_applied: false,
-            allow_close: false,
             last_tooltip_update: Instant::now() - Duration::from_secs(60),
         }
     }
@@ -181,13 +179,6 @@ impl eframe::App for HeroTuneApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         }
 
-        // Intercept window close -> minimize to system tray instead of killing daemon
-        if ctx.input(|i| i.viewport().close_requested()) && !self.allow_close && self.tray.is_some()
-        {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
-        }
-
         let snap = self.daemon.snapshot();
 
         // Poll system tray actions
@@ -207,7 +198,6 @@ impl eframe::App for HeroTuneApp {
                         ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
                     }
                     TrayAction::Quit => {
-                        self.allow_close = true;
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                     }
                 }
@@ -391,6 +381,13 @@ impl eframe::App for HeroTuneApp {
                     Tab::OnboardAndPower => self.render_onboard_and_power_tab(ui, &snap),
                 });
             });
+    }
+
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        // Release mouse hook, stop active macros, remove tray icon, and terminate cleanly
+        crate::input::mouse_hook::update_intercept_mask(false, 0);
+        self.daemon.send(DaemonCommand::StopAllMacros);
+        self.tray = None;
     }
 }
 

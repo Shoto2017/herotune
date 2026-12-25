@@ -40,9 +40,13 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
-    eframe::run_native(
+    let res = eframe::run_native(
         "HeroTune",
         options,
         Box::new(move |cc| Ok(Box::new(HeroTuneApp::new(cc, daemon, start_minimized)))),
-    )
+    );
+    if res.is_ok() {
+        std::process::exit(0);
+    }
+    res
 }

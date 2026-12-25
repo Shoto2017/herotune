@@ -1,0 +1,19 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+*.pdb
+
+# Local user configs and runtime logs (never commit personal settings)
+herotune_config.json
+config.json
+*.log
+*.env
+.env*
+
+# OS / IDE metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
